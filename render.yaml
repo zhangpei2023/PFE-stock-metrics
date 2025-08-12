@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: pfe-stock-metrics
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python run.py
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.14
+

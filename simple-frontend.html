@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>辉瑞公司(PFE)股价监控</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/axios@1.5.0/dist/axios.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.2s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin: 0;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #ddd;
+            color: #666;
+        }
+
+        .btn-outline:hover {
+            background: #f8f9fa;
+        }
+
+        .btn-outline.active {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+
+        .grid {
+            display: grid;
+            gap: 20px;
+        }
+
+        .grid-4 {
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        }
+
+        .metric-card {
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            transition: transform 0.2s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .metric-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 20px;
+            background: rgba(248, 249, 250, 0.8);
+            padding: 16px;
+            border-radius: 12px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .control-label {
+            font-weight: 500;
+            color: #555;
+            margin-right: 8px;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .table th,
+        .table td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+
+        .table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+        }
+
+        .table tbody tr:hover {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            font-size: 16px;
+            color: #666;
+        }
+
+        .error {
+            color: #e74c3c;
+            background: #fdf2f2;
+            padding: 12px;
+            border-radius: 6px;
+            margin: 10px 0;
+            border-left: 4px solid #e74c3c;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 16px;
+            padding: 8px 12px;
+            background: #f0f9f4;
+            border-radius: 6px;
+            border: 1px solid #d4edda;
+            font-size: 12px;
+            color: #155724;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .spin {
+            animation: spin 1s linear infinite;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 12px;
+            }
+            
+            .card {
+                padding: 16px;
+                margin-bottom: 16px;
+            }
+            
+            .card-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .control-group {
+                justify-content: center;
+            }
+            
+            .metric-value {
+                font-size: 24px;
+            }
+            
+            .table {
+                font-size: 14px;
+            }
+            
+            .table th,
+            .table td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } = Recharts;
+
+        // API配置
+        const API_BASE_URL = 'http://localhost:8000';
+
+        // 工具函数
+        const formatCurrency = (value) => {
+            if (value === null || value === undefined) return 'N/A';
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            }).format(value);
+        };
+
+        const formatPercent = (value) => {
+            if (value === null || value === undefined) return 'N/A';
+            return new Intl.NumberFormat('en-US', {
+                style: 'percent',
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+            }).format(value / 100);
+        };
+
+        const formatNumber = (value, decimals = 2) => {
+            if (value === null || value === undefined) return 'N/A';
+            return new Intl.NumberFormat('en-US', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals,
+            }).format(value);
+        };
+
+        const formatMarketCap = (value) => {
+            if (value === null || value === undefined) return 'N/A';
+            
+            if (value >= 1e12) {
+                return `$${(value / 1e12).toFixed(1)}T`;
+            } else if (value >= 1e9) {
+                return `$${(value / 1e9).toFixed(1)}B`;
+            } else if (value >= 1e6) {
+                return `$${(value / 1e6).toFixed(1)}M`;
+            } else {
+                return formatCurrency(value);
+            }
+        };
+
+        // 头部组件
+        const Header = ({ onRefresh }) => {
+            const [refreshing, setRefreshing] = useState(false);
+            const [lastRefresh, setLastRefresh] = useState(null);
+
+            const handleRefresh = async () => {
+                setRefreshing(true);
+                try {
+                    await axios.post(`${API_BASE_URL}/api/pfe/refresh`);
+                    setLastRefresh(new Date());
+                    if (onRefresh) {
+                        onRefresh();
+                    }
+                } catch (error) {
+                    console.error('刷新失败:', error);
+                    alert('刷新失败: ' + error.message);
+                } finally {
+                    setRefreshing(false);
+                }
+            };
+
+            const openNews = () => {
+                window.open('https://finance.yahoo.com/quote/PFE/news/', '_blank');
+            };
+
+            return (
+                <div className="card">
+                    <div className="card-header">
+                        <div>
+                            <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 'bold', color: '#2c3e50' }}>
+                                📈 辉瑞公司 (PFE) 股价监控
+                            </h1>
+                            <p style={{ margin: '4px 0 0 0', fontSize: '14px', color: '#666' }}>
+                                实时股价和财务指标分析
+                            </p>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                            {lastRefresh && (
+                                <div style={{ fontSize: '12px', color: '#666' }}>
+                                    上次刷新: {lastRefresh.toLocaleTimeString('zh-CN')}
+                                </div>
+                            )}
+                            <button
+                                className="btn btn-primary"
+                                onClick={handleRefresh}
+                                disabled={refreshing}
+                                style={{ opacity: refreshing ? 0.7 : 1 }}
+                            >
+                                <span className={refreshing ? 'spin' : ''}>🔄</span>
+                                {refreshing ? '刷新中...' : '刷新数据'}
+                            </button>
+                            <button className="btn btn-success" onClick={openNews}>
+                                🔗 相关新闻
+                            </button>
+                        </div>
+                    </div>
+                    <div className="status-indicator">
+                        <div className="status-dot"></div>
+                        API服务运行正常 | 数据来源: Yahoo Finance | 缓存时长: 1小时
+                    </div>
+                </div>
+            );
+        };
+
+        // 概览卡片组件
+        const OverviewCards = ({ data, loading, error }) => {
+            if (loading) {
+                return (
+                    <div className="card">
+                        <div className="loading">加载概览数据中...</div>
+                    </div>
+                );
+            }
+
+            if (error) {
+                return (
+                    <div className="card">
+                        <div className="error">加载概览数据失败: {error}</div>
+                    </div>
+                );
+            }
+
+            if (!data) {
+                return null;
+            }
+
+            const metrics = [
+                {
+                    label: '当前股价',
+                    value: formatCurrency(data.current_price),
+                    gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                },
+                {
+                    label: '市盈率 (PE)',
+                    value: formatNumber(data.pe_ratio),
+                    gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+                },
+                {
+                    label: '市净率 (PB)',
+                    value: formatNumber(data.pb_ratio),
+                    gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+                },
+                {
+                    label: 'ROE',
+                    value: formatPercent(data.roe),
+                    gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+                },
+                {
+                    label: '股息率',
+                    value: formatPercent(data.dividend_yield),
+                    gradient: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+                },
+                {
+                    label: '分红率',
+                    value: formatPercent(data.payout_ratio),
+                    gradient: 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
+                },
+                {
+                    label: '市值',
+                    value: formatMarketCap(data.market_cap),
+                    gradient: 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)',
+                },
+            ];
+
+            return (
+                <div className="card">
+                    <div className="card-header">
+                        <h2 className="card-title">📊 当前概览</h2>
+                        <div style={{ fontSize: '12px', color: '#666' }}>
+                            更新时间: {new Date(data.last_refresh).toLocaleString('zh-CN')}
+                        </div>
+                    </div>
+                    
+                    <div className="grid grid-4">
+                        {metrics.map((metric, index) => (
+                            <div
+                                key={index}
+                                className="metric-card"
+                                style={{ background: metric.gradient }}
+                            >
+                                <div className="metric-label">{metric.label}</div>
+                                <div className="metric-value">{metric.value}</div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {data.missing_data && data.missing_data.length > 0 && (
+                        <div style={{ marginTop: '12px', padding: '8px', background: '#fff3cd', borderRadius: '4px', border: '1px solid #ffeaa7' }}>
+                            <div style={{ fontSize: '12px', color: '#856404' }}>
+                                ⚠️ 缺失数据: {data.missing_data.join(', ')}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // 主应用组件
+        const App = () => {
+            const [overviewData, setOverviewData] = useState(null);
+            const [overviewLoading, setOverviewLoading] = useState(true);
+            const [overviewError, setOverviewError] = useState(null);
+            const [refreshKey, setRefreshKey] = useState(0);
+
+            // 加载概览数据
+            const loadOverviewData = async () => {
+                setOverviewLoading(true);
+                setOverviewError(null);
+                
+                try {
+                    const response = await axios.get(`${API_BASE_URL}/api/pfe/overview`);
+                    setOverviewData(response.data);
+                } catch (error) {
+                    setOverviewError(error.message);
+                } finally {
+                    setOverviewLoading(false);
+                }
+            };
+
+            // 刷新所有数据
+            const handleRefresh = () => {
+                setRefreshKey(prev => prev + 1);
+                loadOverviewData();
+            };
+
+            // 初始加载
+            useEffect(() => {
+                loadOverviewData();
+            }, []);
+
+            return (
+                <div className="container">
+                    <Header onRefresh={handleRefresh} />
+                    <OverviewCards 
+                        data={overviewData}
+                        loading={overviewLoading}
+                        error={overviewError}
+                    />
+                    
+                    {/* 简化的图表占位符 */}
+                    <div className="card">
+                        <div className="card-header">
+                            <h2 className="card-title">📈 股价走势图</h2>
+                        </div>
+                        <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
+                            图表功能正在开发中...
+                            <br />
+                            <small>完整版本请使用 React 开发环境</small>
+                        </div>
+                    </div>
+
+                    {/* 页脚 */}
+                    <div className="card" style={{ textAlign: 'center', marginTop: '40px' }}>
+                        <div style={{ color: '#666', fontSize: '14px' }}>
+                            <p style={{ margin: '8px 0' }}>
+                                📊 辉瑞公司(PFE)股价监控系统 | 
+                                🔗 数据来源: <a href="https://finance.yahoo.com" target="_blank" rel="noopener noreferrer">Yahoo Finance</a>
+                            </p>
+                            <p style={{ margin: '8px 0', fontSize: '12px' }}>
+                                ⚠️ 本系统仅供参考，不构成投资建议。投资有风险，入市需谨慎。
+                            </p>
+                            <p style={{ margin: '8px 0', fontSize: '12px' }}>
+                                🛠️ 技术栈: React + Recharts + FastAPI + yfinance
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // 渲染应用
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>

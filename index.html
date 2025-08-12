@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>辉瑞公司(PFE)股价监控</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.2s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin: 0;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        .btn-icon {
+            min-width: 36px;
+            height: 36px;
+            padding: 6px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            background: transparent;
+            color: #666;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .btn-icon:hover {
+            border-color: #3498db;
+            color: #3498db;
+            background: rgba(52, 152, 219, 0.05);
+        }
+
+        .btn-icon:active {
+            transform: scale(0.95);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #ddd;
+            color: #666;
+        }
+
+        .btn-outline:hover {
+            background: #f8f9fa;
+        }
+
+        .btn-outline.active {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+
+        .controls {
+            background: rgba(248, 249, 250, 0.8);
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .control-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-label {
+            font-weight: 500;
+            color: #555;
+            margin-right: 8px;
+            min-width: 80px;
+        }
+
+        .grid {
+            display: grid;
+            gap: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        }
+
+        .metric-card {
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            transition: transform 0.2s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .metric-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            font-size: 16px;
+            color: #666;
+        }
+
+        .error {
+            color: #e74c3c;
+            background: #fdf2f2;
+            padding: 12px;
+            border-radius: 6px;
+            margin: 10px 0;
+            border-left: 4px solid #e74c3c;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 16px;
+            padding: 8px 12px;
+            background: #f0f9f4;
+            border-radius: 6px;
+            border: 1px solid #d4edda;
+            font-size: 12px;
+            color: #155724;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .spin {
+            animation: spin 1s linear infinite;
+        }
+
+        .info-section {
+            background: rgba(248, 249, 250, 0.8);
+            padding: 16px;
+            border-radius: 12px;
+            margin-top: 16px;
+        }
+
+        .info-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+        }
+
+        .info-content {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.4;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .table th,
+        .table td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+
+        .table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .table tbody tr:hover {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 600px;
+            margin: 20px 0;
+            position: relative;
+            overflow: visible;
+        }
+
+        .chart-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .chart-tooltip {
+            position: absolute;
+            background: white;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 12px;
+            }
+            
+            .card {
+                padding: 16px;
+                margin-bottom: 16px;
+            }
+            
+            .card-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .metric-value {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h1 style="margin: 0; font-size: 24px; font-weight: bold; color: #2c3e50;">
+                        📈 辉瑞公司 (PFE) 股价监控
+                    </h1>
+                    <p style="margin: 4px 0 0 0; font-size: 14px; color: #666;">
+                        实时股价和财务指标分析
+                    </p>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                    <div id="last-refresh" style="font-size: 12px; color: #666;"></div>
+                    <button id="refresh-btn" class="btn-icon" title="刷新数据">
+                        <span id="refresh-icon">🔄</span>
+                    </button>
+                    <button class="btn btn-success" onclick="openNews()">
+                        🔗 相关新闻
+                    </button>
+                </div>
+            </div>
+            <div class="status-indicator">
+                <div class="status-dot"></div>
+                <span id="api-status">正在检查API服务状态...</span>
+            </div>
+        </div>
+
+        <!-- 概览数据 -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">📊 当前概览</h2>
+                <div id="overview-timestamp" style="font-size: 12px; color: #666;"></div>
+            </div>
+            
+            <div id="overview-content">
+                <div class="loading">加载概览数据中...</div>
+            </div>
+        </div>
+
+        <!-- 股价走势图 -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">📈 股价走势图</h2>
+                <button class="btn-icon" onclick="loadChartData()" title="刷新图表">
+                    🔄
+                </button>
+            </div>
+
+            <!-- 图表控制面板 -->
+            <div class="controls">
+                <div class="control-group">
+                    <span class="control-label">时间范围:</span>
+                    <button class="btn btn-outline" data-range="5d" onclick="selectTimeRange('5d')">5天</button>
+                    <button class="btn btn-outline active" data-range="1mo" onclick="selectTimeRange('1mo')">1月</button>
+                    <button class="btn btn-outline" data-range="3mo" onclick="selectTimeRange('3mo')">3月</button>
+                    <button class="btn btn-outline" data-range="1y" onclick="selectTimeRange('1y')">1年</button>
+                    <button class="btn btn-outline" data-range="5y" onclick="selectTimeRange('5y')">5年</button>
+                    <button class="btn btn-outline" data-range="10y" onclick="selectTimeRange('10y')">10年</button>
+                </div>
+
+                <div class="control-group">
+                    <span class="control-label">对比指标:</span>
+                    <button class="btn btn-outline active" data-metric="pe_ratio" onclick="selectMetric('pe_ratio')">市盈率</button>
+                    <button class="btn btn-outline" data-metric="dividend_yield" onclick="selectMetric('dividend_yield')">股息率</button>
+                </div>
+            </div>
+
+            <div id="chart-content">
+                <div class="loading">加载图表数据中...</div>
+            </div>
+        </div>
+
+        <!-- 极值分析表格 -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">🎯 极值分析表格</h2>
+                <div class="control-group">
+                    <span class="control-label">分析年数:</span>
+                    <button class="btn btn-outline" onclick="selectExtremesYears(5)">5年</button>
+                    <button class="btn btn-outline active" onclick="selectExtremesYears(10)">10年</button>
+                    <button class="btn btn-outline" onclick="selectExtremesYears(15)">15年</button>
+                    <button class="btn-icon" onclick="loadExtremesData()" title="刷新极值数据">🔄</button>
+                </div>
+            </div>
+            <div id="extremes-content">
+                <div class="loading">加载极值数据中...</div>
+            </div>
+        </div>
+
+        <!-- 页脚 -->
+        <div class="card" style="text-align: center; margin-top: 40px;">
+            <div style="color: #666; font-size: 14px;">
+                <p style="margin: 8px 0;">
+                    📊 辉瑞公司(PFE)股价监控系统 | 
+                    🔗 数据来源: <a href="https://finance.yahoo.com" target="_blank" rel="noopener noreferrer">Yahoo Finance</a>
+                </p>
+                <p style="margin: 8px 0; font-size: 12px;">
+                    ⚠️ 本系统仅供参考，不构成投资建议。投资有风险，入市需谨慎。
+                </p>
+                <p style="margin: 8px 0; font-size: 12px;">
+                    🛠️ 技术栈: FastAPI + yfinance + 原生JavaScript
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API配置
+        const API_BASE_URL = window.location.origin;  // 与后端同源部署
+        
+        // 工具函数
+        function formatCurrency(value) {
+            if (value === null || value === undefined) return 'N/A';
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            }).format(value);
+        }
+
+        function formatPercent(value) {
+            if (value === null || value === undefined) return 'N/A';
+            return new Intl.NumberFormat('en-US', {
+                style: 'percent',
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+            }).format(value / 100);
+        }
+
+        function formatNumber(value, decimals = 2) {
+            if (value === null || value === undefined) return 'N/A';
+            return new Intl.NumberFormat('en-US', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals,
+            }).format(value);
+        }
+
+        function formatMarketCap(value) {
+            if (value === null || value === undefined) return 'N/A';
+            
+            if (value >= 1e12) {
+                return `$${(value / 1e12).toFixed(1)}T`;
+            } else if (value >= 1e9) {
+                return `$${(value / 1e9).toFixed(1)}B`;
+            } else if (value >= 1e6) {
+                return `$${(value / 1e6).toFixed(1)}M`;
+            } else {
+                return formatCurrency(value);
+            }
+        }
+
+        // API请求函数
+        async function apiRequest(url, options = {}) {
+            try {
+                const response = await fetch(url, {
+                    ...options,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                return await response.json();
+            } catch (error) {
+                console.error('API请求失败:', error);
+                throw error;
+            }
+        }
+
+        // 检查API状态
+        async function checkApiStatus() {
+            try {
+                const data = await apiRequest(`${API_BASE_URL}/health`);
+                document.getElementById('api-status').textContent =
+                    `API服务运行正常 | 最新价格: ${formatCurrency(data.last_price)}`;
+                return true;
+            } catch (error) {
+                document.getElementById('api-status').textContent = 
+                    `API服务连接失败: ${error.message}`;
+                return false;
+            }
+        }
+
+        // 加载概览数据
+        async function loadOverviewData() {
+            const content = document.getElementById('overview-content');
+            const timestamp = document.getElementById('overview-timestamp');
+            
+            content.innerHTML = '<div class="loading">加载概览数据中...</div>';
+            
+            try {
+                const data = await apiRequest(`${API_BASE_URL}/api/pfe/overview`);
+                
+                const metrics = [
+                    {
+                        label: '当前股价',
+                        value: formatCurrency(data.current_price),
+                        gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    },
+                    {
+                        label: '市盈率 (PE)',
+                        value: formatNumber(data.pe_ratio),
+                        gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    },
+                    {
+                        label: '市净率 (PB)',
+                        value: formatNumber(data.pb_ratio),
+                        gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    },
+                    {
+                        label: 'ROE',
+                        value: formatPercent(data.roe),
+                        gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    },
+                    {
+                        label: '股息率',
+                        value: formatPercent(data.dividend_yield),
+                        gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    },
+
+                    {
+                        label: '市值',
+                        value: formatMarketCap(data.market_cap),
+                        gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    },
+                ];
+
+                let html = '<div class="grid">';
+                metrics.forEach(metric => {
+                    html += `
+                        <div class="metric-card" style="background: ${metric.gradient}">
+                            <div class="metric-label">${metric.label}</div>
+                            <div class="metric-value">${metric.value}</div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+
+
+
+                content.innerHTML = html;
+                timestamp.textContent = `更新时间: ${new Date(data.last_refresh).toLocaleString('zh-CN')}`;
+                
+            } catch (error) {
+                content.innerHTML = `<div class="error">加载概览数据失败: ${error.message}</div>`;
+            }
+        }
+
+        // 刷新数据
+        async function refreshData() {
+            const refreshBtn = document.getElementById('refresh-btn');
+            const refreshIcon = document.getElementById('refresh-icon');
+            const lastRefreshDiv = document.getElementById('last-refresh');
+
+            // 设置刷新状态
+            refreshBtn.disabled = true;
+            refreshIcon.className = 'spin';
+            refreshBtn.title = '刷新中...';
+
+            try {
+                // 刷新缓存
+                await apiRequest(`${API_BASE_URL}/api/pfe/refresh`, { method: 'POST' });
+
+                // 重新加载数据
+                await loadOverviewData();
+                await checkApiStatus();
+
+                // 更新刷新时间
+                lastRefreshDiv.textContent = `上次刷新: ${new Date().toLocaleTimeString('zh-CN')}`;
+
+            } catch (error) {
+                alert('刷新失败: ' + error.message);
+            } finally {
+                // 恢复按钮状态
+                refreshBtn.disabled = false;
+                refreshIcon.className = '';
+                refreshBtn.title = '刷新数据';
+            }
+        }
+
+        // 全局变量
+        let currentTimeRange = '1mo';
+        let currentMetric = 'pe_ratio';
+        let currentExtremesYears = 10;
+
+        // 选择时间范围
+        function selectTimeRange(range) {
+            currentTimeRange = range;
+
+            // 更新按钮状态
+            document.querySelectorAll('[data-range]').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-range="${range}"]`).classList.add('active');
+
+            // 重新加载图表
+            loadChartData();
+        }
+
+        // 选择对比指标
+        function selectMetric(metric) {
+            currentMetric = metric;
+
+            // 更新按钮状态
+            document.querySelectorAll('[data-metric]').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-metric="${metric}"]`).classList.add('active');
+
+            // 重新加载图表
+            loadChartData();
+        }
+
+        // 选择极值分析年数
+        function selectExtremesYears(years) {
+            currentExtremesYears = years;
+
+            // 更新按钮状态
+            document.querySelectorAll('#extremes-content').forEach(container => {
+                const card = container.closest('.card');
+                if (card) {
+                    card.querySelectorAll('.btn-outline').forEach(btn => {
+                        if (btn.textContent.includes('年')) {
+                            btn.classList.remove('active');
+                        }
+                    });
+                }
+            });
+
+            // 找到被点击的按钮并设为active
+            document.querySelectorAll('.btn-outline').forEach(btn => {
+                if (btn.textContent === `${years}年`) {
+                    btn.classList.add('active');
+                }
+            });
+
+            // 重新加载极值数据
+            loadExtremesData();
+        }
+
+        // 加载图表数据
+        async function loadChartData() {
+            const content = document.getElementById('chart-content');
+            content.innerHTML = '<div class="loading">加载图表数据中...</div>';
+
+            try {
+                const interval = currentTimeRange === '5d' ? '1d' :
+                               currentTimeRange === '1mo' ? '1d' :
+                               currentTimeRange === '3mo' ? '1d' :
+                               currentTimeRange === '1y' ? '1wk' :
+                               '1mo';
+
+                const data = await apiRequest(`${API_BASE_URL}/api/pfe/history?range=${currentTimeRange}&interval=${interval}`);
+
+                if (data.data && data.data.length > 0) {
+                    renderChart(data);
+                } else {
+                    content.innerHTML = '<div class="error">暂无图表数据</div>';
+                }
+
+            } catch (error) {
+                content.innerHTML = `<div class="error">加载图表数据失败: ${error.message}</div>`;
+            }
+        }
+
+        // 渲染图表
+        function renderChart(data) {
+            const content = document.getElementById('chart-content');
+            const metricLabels = {
+                'pe_ratio': '市盈率',
+                'dividend_yield': '股息率'
+            };
+
+            // 计算数据范围
+            const prices = data.data.map(d => d.close).filter(p => p !== null);
+            const metrics = data.data.map(d => d[currentMetric]).filter(m => m !== null);
+
+            const priceMin = Math.min(...prices);
+            const priceMax = Math.max(...prices);
+            const metricMin = Math.min(...metrics);
+            const metricMax = Math.max(...metrics);
+
+            const priceRange = priceMax - priceMin;
+            const metricRange = metricMax - metricMin;
+
+            // 创建SVG图表
+            let html = `
+                <div class="chart-container">
+                    <div style="text-align: left; margin-bottom: 16px;">
+                        <h4>📈 股价走势图 (${data.range}, ${data.interval})</h4>
+                        <p>数据点: ${data.data.length}个 | 更新时间: ${new Date(data.last_refresh).toLocaleString('zh-CN')}</p>
+                        <p style="font-size: 12px; color: #666;">
+                            <span style="color: #3498db;">■</span> 股价 (左轴) |
+                            <span style="color: #e74c3c;">■</span> ${metricLabels[currentMetric]} (右轴)
+                        </p>
+                    </div>
+                    <svg class="chart-svg" viewBox="0 0 1600 600">
+                        <!-- 背景网格 -->
+                        <defs>
+                            <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#f0f0f0" stroke-width="1"/>
+                            </pattern>
+                        </defs>
+                        <rect width="1600" height="600" fill="url(#grid)" />
+
+                        <!-- 图表区域 -->
+                        <g transform="translate(100, 40)">
+                            <!-- Y轴标签 (价格) -->
+                            <text x="-60" y="260" text-anchor="middle" transform="rotate(-90, -60, 260)"
+                                  fill="#3498db" font-size="12" font-weight="bold">股价 ($)</text>
+
+                            <!-- Y轴标签 (指标) -->
+                            <text x="1460" y="260" text-anchor="middle" transform="rotate(90, 1460, 260)"
+                                  fill="#e74c3c" font-size="12" font-weight="bold">${metricLabels[currentMetric]}</text>
+
+                            <!-- 价格线 -->
+                            <polyline points="${generatePriceLine(data.data, priceMin, priceRange)}"
+                                      fill="none" stroke="#3498db" stroke-width="2"/>
+
+                            <!-- 指标线 -->
+                            <polyline points="${generateMetricLine(data.data, metricMin, metricRange)}"
+                                      fill="none" stroke="#e74c3c" stroke-width="2" stroke-dasharray="5,5"/>
+
+                            <!-- 数据点 -->
+                            ${generateDataPoints(data.data, priceMin, priceRange, metricMin, metricRange)}
+                        </g>
+
+                        <!-- X轴标签 -->
+                        ${generateXAxisLabels(data.data)}
+
+                        <!-- Y轴标签 (价格) -->
+                        ${generateYAxisLabels(priceMin, priceMax, 'left', '#3498db')}
+
+                        <!-- Y轴标签 (指标) -->
+                        ${generateYAxisLabels(metricMin, metricMax, 'right', '#e74c3c')}
+                    </svg>
+                </div>
+            `;
+
+
+
+            content.innerHTML = html;
+        }
+
+        // 生成价格线坐标
+        function generatePriceLine(data, priceMin, priceRange) {
+            const points = [];
+            const width = 1400;  // 进一步增加宽度
+            const height = 520;  // 进一步增加高度
+
+            data.forEach((point, index) => {
+                if (point.close !== null) {
+                    const x = (index / (data.length - 1)) * width;
+                    const y = height - ((point.close - priceMin) / priceRange) * height;
+                    points.push(`${x},${y}`);
+                }
+            });
+
+            return points.join(' ');
+        }
+
+        // 生成指标线坐标
+        function generateMetricLine(data, metricMin, metricRange) {
+            const points = [];
+            const width = 1400;  // 进一步增加宽度
+            const height = 520;  // 进一步增加高度
+
+            data.forEach((point, index) => {
+                if (point[currentMetric] !== null) {
+                    const x = (index / (data.length - 1)) * width;
+                    const y = height - ((point[currentMetric] - metricMin) / metricRange) * height;
+                    points.push(`${x},${y}`);
+                }
+            });
+
+            return points.join(' ');
+        }
+
+        // 生成数据点
+        function generateDataPoints(data, priceMin, priceRange, metricMin, metricRange) {
+            let html = '';
+            const width = 1400;  // 进一步增加宽度
+            const height = 520;  // 进一步增加高度
+
+            data.forEach((point, index) => {
+                if (point.close !== null && point[currentMetric] !== null) {
+                    const x = (index / (data.length - 1)) * width;
+                    const priceY = height - ((point.close - priceMin) / priceRange) * height;
+                    const metricY = height - ((point[currentMetric] - metricMin) / metricRange) * height;
+
+                    // 价格点
+                    html += `<circle cx="${x}" cy="${priceY}" r="3" fill="#3498db" opacity="0.7"
+                             onmouseover="showTooltip(event, '${point.date}', '${formatCurrency(point.close)}', '${formatMetricValue(point[currentMetric])}')"
+                             onmouseout="hideTooltip()"/>`;
+
+                    // 指标点
+                    html += `<circle cx="${x}" cy="${metricY}" r="3" fill="#e74c3c" opacity="0.7"
+                             onmouseover="showTooltip(event, '${point.date}', '${formatCurrency(point.close)}', '${formatMetricValue(point[currentMetric])}')"
+                             onmouseout="hideTooltip()"/>`;
+                }
+            });
+
+            return html;
+        }
+
+        // 生成X轴标签
+        function generateXAxisLabels(data) {
+            let html = '';
+            const width = 1400;  // 进一步增加宽度
+            const step = Math.max(1, Math.floor(data.length / 6));
+
+            for (let i = 0; i < data.length; i += step) {
+                const x = 100 + (i / (data.length - 1)) * width;  // 调整起始位置
+                const date = new Date(data[i].date);
+                const label = `${date.getMonth() + 1}/${date.getDate()}`;
+
+                html += `<text x="${x}" y="580" text-anchor="middle" fill="#666" font-size="10">${label}</text>`;  // 调整Y位置
+            }
+
+            return html;
+        }
+
+        // 生成Y轴标签
+        function generateYAxisLabels(min, max, side, color) {
+            let html = '';
+            const steps = 5;
+            const range = max - min;
+
+            for (let i = 0; i <= steps; i++) {
+                const value = min + (range * i / steps);
+                const y = 560 - (i / steps) * 520;  // 调整Y轴范围
+                const x = side === 'left' ? 90 : 1510;  // 调整X轴位置
+                const anchor = side === 'left' ? 'end' : 'start';
+
+                let label;
+                if (side === 'left') {
+                    // 左轴是股价，始终显示为货币格式
+                    label = `$${value.toFixed(2)}`;
+                } else {
+                    // 右轴是指标
+                    if (currentMetric === 'pe_ratio') {
+                        label = formatNumber(value, 1);
+                    } else {
+                        // 对于股息率和ROE，确保正确的百分比显示
+                        if (value < 1) {
+                            label = `${(value * 100).toFixed(1)}%`;
+                        } else {
+                            label = `${value.toFixed(1)}%`;
+                        }
+                    }
+                }
+
+                html += `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${color}" font-size="10">${label}</text>`;
+            }
+
+            return html;
+        }
+
+        // 格式化指标值
+        function formatMetricValue(value) {
+            if (value === null || value === undefined) return 'N/A';
+
+            if (currentMetric === 'pe_ratio') {
+                return formatNumber(value, 1);
+            } else {
+                // 对于股息率和ROE，确保正确的百分比格式
+                if (value < 1) {
+                    // 如果值小于1，认为是小数形式（如0.07 = 7%）
+                    return formatPercent(value * 100);
+                } else {
+                    // 如果值大于1，认为已经是百分比形式
+                    return formatPercent(value);
+                }
+            }
+        }
+
+        // 显示工具提示
+        function showTooltip(event, date, price, metric) {
+            const tooltip = document.createElement('div');
+            tooltip.className = 'chart-tooltip';
+            tooltip.innerHTML = `
+                <div><strong>${date}</strong></div>
+                <div>股价: ${price}</div>
+                <div>${document.querySelector(`[data-metric="${currentMetric}"]`).textContent}: ${metric}</div>
+            `;
+
+            tooltip.style.left = event.pageX + 10 + 'px';
+            tooltip.style.top = event.pageY - 10 + 'px';
+
+            document.body.appendChild(tooltip);
+        }
+
+        // 隐藏工具提示
+        function hideTooltip() {
+            const tooltip = document.querySelector('.chart-tooltip');
+            if (tooltip) {
+                tooltip.remove();
+            }
+        }
+
+        // 加载极值数据
+        async function loadExtremesData() {
+            const content = document.getElementById('extremes-content');
+            content.innerHTML = '<div class="loading">加载极值数据中...</div>';
+
+            try {
+                const data = await apiRequest(`${API_BASE_URL}/api/pfe/extremes?years=${currentExtremesYears}`);
+
+                if (data.data && data.data.length > 0) {
+                    renderExtremesTable(data);
+                } else {
+                    content.innerHTML = '<div class="error">暂无极值数据</div>';
+                }
+
+            } catch (error) {
+                content.innerHTML = `<div class="error">加载极值数据失败: ${error.message}</div>`;
+            }
+        }
+
+        // 渲染极值分析表格
+        function renderExtremesTable(data) {
+            const content = document.getElementById('extremes-content');
+
+            let html = `
+                <div style="text-align: left; margin-bottom: 20px;">
+                    <h4>🎯 极值分析表格 (近${data.years}年)</h4>
+                    <p>更新时间: ${new Date(data.last_refresh).toLocaleString('zh-CN')}</p>
+                </div>
+
+                <!-- 价格极值表格 -->
+                <div style="margin-bottom: 30px;">
+                    <h5 style="margin-bottom: 12px; color: #2c3e50;">📈 股价极值分析</h5>
+                    <div style="overflow-x: auto;">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>年份</th>
+                                    <th>最低股价</th>
+                                    <th>最低价日期</th>
+                                    <th>最低价PE</th>
+                                    <th>最低价股息率</th>
+                                    <th>最高股价</th>
+                                    <th>最高价日期</th>
+                                    <th>最高价PE</th>
+                                    <th>最高价股息率</th>
+                                    <th>年度波动</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+            `;
+
+            // 价格极值数据
+            data.data.forEach(yearData => {
+                const lowPrice = yearData.lowest_price.price;
+                const highPrice = yearData.highest_price.price;
+                const volatility = lowPrice && highPrice ? ((highPrice - lowPrice) / lowPrice * 100) : 0;
+
+                html += `
+                    <tr>
+                        <td style="font-weight: bold;">${yearData.year}</td>
+                        <td style="color: #e74c3c; font-weight: bold;">${formatCurrency(lowPrice)}</td>
+                        <td>${formatDate(yearData.lowest_price.date)}</td>
+                        <td>${formatNumber(yearData.lowest_price.pe_ratio, 1)}</td>
+                        <td>${formatPercent(yearData.lowest_price.dividend_yield)}</td>
+                        <td style="color: #27ae60; font-weight: bold;">${formatCurrency(highPrice)}</td>
+                        <td>${formatDate(yearData.highest_price.date)}</td>
+                        <td>${formatNumber(yearData.highest_price.pe_ratio, 1)}</td>
+                        <td>${formatPercent(yearData.highest_price.dividend_yield)}</td>
+                        <td style="color: ${volatility > 50 ? '#e74c3c' : volatility > 25 ? '#f39c12' : '#27ae60'}; font-weight: bold;">
+                            ${volatility.toFixed(1)}%
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PE极值表格 -->
+                <div style="margin-bottom: 30px;">
+                    <h5 style="margin-bottom: 12px; color: #2c3e50;">📊 市盈率(PE)极值分析</h5>
+                    <div style="overflow-x: auto;">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>年份</th>
+                                    <th>最低PE</th>
+                                    <th>最低PE日期</th>
+                                    <th>最低PE股价</th>
+                                    <th>最低PE股息率</th>
+                                    <th>最高PE</th>
+                                    <th>最高PE日期</th>
+                                    <th>最高PE股价</th>
+                                    <th>最高PE股息率</th>
+                                    <th>PE波动</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+            `;
+
+            // PE极值数据
+            data.data.forEach(yearData => {
+                const lowPE = yearData.lowest_pe.pe_ratio;
+                const highPE = yearData.highest_pe.pe_ratio;
+                const peVolatility = lowPE && highPE ? ((highPE - lowPE) / lowPE * 100) : 0;
+
+                html += `
+                    <tr>
+                        <td style="font-weight: bold;">${yearData.year}</td>
+                        <td style="color: #27ae60; font-weight: bold;">${formatNumber(lowPE, 1)}</td>
+                        <td>${formatDate(yearData.lowest_pe.date)}</td>
+                        <td>${formatCurrency(yearData.lowest_pe.price)}</td>
+                        <td>${formatPercent(yearData.lowest_pe.dividend_yield)}</td>
+                        <td style="color: #e74c3c; font-weight: bold;">${formatNumber(highPE, 1)}</td>
+                        <td>${formatDate(yearData.highest_pe.date)}</td>
+                        <td>${formatCurrency(yearData.highest_pe.price)}</td>
+                        <td>${formatPercent(yearData.highest_pe.dividend_yield)}</td>
+                        <td style="color: ${peVolatility > 50 ? '#e74c3c' : peVolatility > 25 ? '#f39c12' : '#27ae60'}; font-weight: bold;">
+                            ${peVolatility.toFixed(1)}%
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            // 统计摘要
+            const allPrices = data.data.flatMap(d => [d.lowest_price.price, d.highest_price.price]);
+            const allPEs = data.data.flatMap(d => [d.lowest_pe.pe_ratio, d.highest_pe.pe_ratio]).filter(pe => pe !== null);
+            const avgVolatility = data.data.reduce((sum, d) => {
+                const vol = ((d.highest_price.price - d.lowest_price.price) / d.lowest_price.price * 100);
+                return sum + vol;
+            }, 0) / data.data.length;
+
+            html += `
+                <div class="info-section">
+                    <div class="info-title">📊 统计摘要 (${data.years}年):</div>
+                    <div class="info-content" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                        <div><strong>历史最低价:</strong> <span style="color: #e74c3c;">${formatCurrency(Math.min(...allPrices))}</span></div>
+                        <div><strong>历史最高价:</strong> <span style="color: #27ae60;">${formatCurrency(Math.max(...allPrices))}</span></div>
+                        <div><strong>历史最低PE:</strong> <span style="color: #27ae60;">${formatNumber(Math.min(...allPEs), 1)}</span></div>
+                        <div><strong>历史最高PE:</strong> <span style="color: #e74c3c;">${formatNumber(Math.max(...allPEs), 1)}</span></div>
+                        <div><strong>平均年度波动:</strong> <span style="color: #3498db;">${avgVolatility.toFixed(1)}%</span></div>
+                        <div><strong>分析年数:</strong> ${data.years}年 (${data.data.length}个数据点)</div>
+                    </div>
+                </div>
+            `;
+
+
+
+            content.innerHTML = html;
+        }
+
+        // 格式化日期
+        function formatDate(dateString) {
+            if (!dateString) return 'N/A';
+
+            try {
+                const date = new Date(dateString);
+                return date.toLocaleDateString('zh-CN', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                });
+            } catch (error) {
+                return dateString;
+            }
+        }
+
+        // 打开新闻页面
+        function openNews() {
+            window.open('https://finance.yahoo.com/quote/PFE/news/', '_blank');
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', async function() {
+            console.log('页面加载完成，开始初始化...');
+
+            // 绑定刷新按钮事件
+            document.getElementById('refresh-btn').addEventListener('click', refreshData);
+
+            // 检查API状态
+            const apiOk = await checkApiStatus();
+
+            if (apiOk) {
+                // 加载概览数据
+                await loadOverviewData();
+
+                // 加载图表数据
+                await loadChartData();
+
+                // 加载极值数据
+                await loadExtremesData();
+            } else {
+                document.getElementById('overview-content').innerHTML =
+                    '<div class="error">无法连接到API服务，请确保后端服务正在运行</div>';
+                document.getElementById('chart-content').innerHTML =
+                    '<div class="error">无法连接到API服务</div>';
+                document.getElementById('extremes-content').innerHTML =
+                    '<div class="error">无法连接到API服务</div>';
+            }
+        });
+    </script>
+</body>
+</html>
